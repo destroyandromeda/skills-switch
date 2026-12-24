@@ -3,7 +3,11 @@
 <meta charset="utf-8">
 <style>
 *{box-sizing:border-box}
-body{margin:0;color:var(--oc-muted);font:13px/1.4 var(--oc-font,system-ui);scrollbar-width:thin}
+html,body,main{height:100%;overflow:hidden}
+body{margin:0;color:var(--oc-muted);font:13px/1.4 var(--oc-font,system-ui);background:var(--oc-bg,transparent)}
+main{display:flex;flex-direction:column}
+header,#notice{flex:none}
+#rows{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
 header{display:flex;align-items:center;gap:10px;padding:0 4px;min-height:26px;font-size:12px}
 input[type=search]{font:inherit;color:inherit;min-width:0;flex:1;background:transparent;border:0;border-radius:4px;padding:3px 0}
 input[type=search]::placeholder{color:inherit;opacity:.85}

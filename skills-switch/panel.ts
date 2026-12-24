@@ -223,5 +223,3 @@ search.oninput = render
 host.onReady(ctx => { applyHostReady(ctx, document.documentElement); select(ctx.directory) })
 host.onDirectory(select)
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy && directory !== undefined) void load() })
-new ResizeObserver(() => void host.setHeight(document.querySelector('main')!.offsetHeight).catch(()=>{}))
-  .observe(document.querySelector('main')!)
