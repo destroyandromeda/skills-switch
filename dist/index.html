@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--oc-muted);font:13px/1.4 var(--oc-font,system-ui);scrollbar-width:thin}
+header{display:flex;align-items:center;gap:10px;padding:0 4px;min-height:26px;font-size:12px}
+input[type=search]{font:inherit;color:inherit;min-width:0;flex:1;background:transparent;border:0;border-radius:4px;padding:3px 0}
+input[type=search]::placeholder{color:inherit;opacity:.85}
+.row{display:flex;align-items:center;gap:10px;padding:0 4px;min-height:26px;border-radius:6px;cursor:pointer}
+.row:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
+.row .name{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0}
+.row button.name{cursor:pointer}
+.row button.name:hover{text-decoration:underline}
+.row small{font-size:11px;white-space:nowrap}
+input[type=checkbox]{appearance:none;margin:0;flex:none;width:28px;height:15px;border-radius:10px;background:color-mix(in srgb,currentColor 30%,transparent);color:inherit;cursor:inherit}
+input[type=checkbox]:before{display:block;content:"";margin:1.5px;width:12px;height:12px;border-radius:50%;background:currentColor}
+input:checked{background:var(--oc-primary,#429ee5)}
+input:checked:before{transform:translateX(13px);background:var(--oc-primary-fg,var(--oc-bg,#151515))}
+input:disabled{opacity:.55;cursor:default}
+.empty{padding:0 4px;font-size:12px}
+#notice{font-size:12px;color:var(--oc-warning);padding-inline:4px}
+#notice:empty{display:none}
+.editor{margin:2px 4px 8px;padding:8px;border:1px solid var(--oc-border,color-mix(in srgb,currentColor 15%,transparent));border-radius:8px;display:flex;flex-direction:column;gap:6px}
+.editor[hidden]{display:none}
+.editor .path{font-size:11px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editor textarea{display:block;width:100%;height:200px;min-height:120px;max-height:320px;resize:vertical;padding:6px 8px;border:1px solid var(--oc-border,color-mix(in srgb,currentColor 15%,transparent));border-radius:6px;background:var(--oc-bg,transparent);color:var(--oc-fg,inherit);font:12px/1.45 var(--oc-mono,ui-monospace,monospace);outline:none}
+.editor textarea:focus{border-color:var(--oc-focus,var(--oc-primary,#429ee5))}
+.editor .actions{display:flex;align-items:center;gap:6px}
+.editor button{font:inherit;font-size:12px;line-height:1.4;padding:3px 10px;border-radius:6px;border:1px solid var(--oc-border,color-mix(in srgb,currentColor 20%,transparent));background:var(--oc-elevated,transparent);color:var(--oc-fg,inherit);cursor:pointer}
+.editor button:hover{background:var(--oc-hover,color-mix(in srgb,currentColor 10%,transparent))}
+.editor button[type=submit]{background:var(--oc-primary,#429ee5);border-color:transparent;color:var(--oc-primary-fg,#fff)}
+.editor button:disabled{opacity:.45;cursor:default}
+.editor .status{margin-left:auto;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.editor .status.error{color:var(--oc-error,var(--oc-error-text,#e5484d))}
+</style>
+<main><header><input type="search" placeholder="Поиск скиллов" aria-label="Поиск скиллов"><output>…</output></header>
+<div id="notice" role="status"></div><div id="rows"></div></main>
+<script src="./panel.js"></script>
+</html>
