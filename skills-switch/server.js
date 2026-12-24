@@ -19,7 +19,11 @@ function desktopPort() {
     try {
       const settings=JSON.parse(fs.readFileSync(path.join(dir,'settings.json'),'utf8'))
       const port=settings.desktopLocalPort
-      if (Number.isInteger(port)&&port>0&&port<=65535) return {port,token:typeof settings.desktopLocalClientToken==='string'?settings.desktopLocalClientToken:''}
+      if (Number.isInteger(port)&&port>0&&port<=65535) return {
+        port,
+        token:typeof settings.desktopLocalClientToken==='string'?settings.desktopLocalClientToken:'',
+        password:typeof settings.desktopUiPassword==='string'?settings.desktopUiPassword:''
+      }
     } catch {}
   }
   return null
@@ -27,14 +31,29 @@ function desktopPort() {
 async function openInApp(file,directory) {
   const found=desktopPort()
   if (!found) throw Error()
-  const res=await fetch(`http://127.0.0.1:${found.port}/api/openchamber/control`,{
+  const base=`http://127.0.0.1:${found.port}`
+  const request=async(headers)=>{
+    const res=await fetch(base+'/api/openchamber/control',{
+      method:'POST',
+      headers:{'Content-Type':'application/json',...headers},
+      body:JSON.stringify({action:'file.open',input:directory?{path:file,directory}:{path:file}}),
+      signal:AbortSignal.timeout(4000)
+    })
+    const data=await res.json().catch(()=>({}))
+    return res.ok&&data.opened===true
+  }
+  // desktopLocalClientToken is only present when the app issued a client token; otherwise sign in with the local UI password
+  if (found.token && await request({Authorization:'Bearer '+found.token})) return
+  if (!found.password) throw Error()
+  const login=await fetch(base+'/auth/session',{
     method:'POST',
-    headers:{'Content-Type':'application/json',...(found.token?{Authorization:'Bearer '+found.token}:{})},
-    body:JSON.stringify({action:'file.open',input:directory?{path:file,directory}:{path:file}}),
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({password:found.password}),
     signal:AbortSignal.timeout(4000)
   })
-  const data=await res.json().catch(()=>({}))
-  if (!res.ok||data.opened!==true) throw Error()
+  const cookie=(login.headers.getSetCookie?.()??[]).map(c=>c.split(';')[0]).join('; ')
+  if (!login.ok||!cookie) throw Error()
+  if (!await request({Cookie:cookie})) throw Error()
 }
 async function list(directory,retry=true) {
   const query = directory ? '?location%5Bdirectory%5D='+encodeURIComponent(directory) : ''
