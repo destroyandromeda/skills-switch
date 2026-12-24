@@ -1,0 +1,32 @@
+{
+  "name": "openchamber-skills-switch",
+  "version": "1.2.1",
+  "private": true,
+  "type": "module",
+  "description": "Switch OpenCode skills in Work Status for the current directory and edit their SKILL.md.",
+  "openchamber": {
+    "apiVersion": 1,
+    "id": "skills-switch",
+    "name": "Skills",
+    "icon": "book-open",
+    "engines": {
+      "openchamber": ">=2.7.0"
+    },
+    "contributes": {
+      "statusSection": {
+        "entry": "dist/index.html",
+        "title": "Skills",
+        "height": 280
+      },
+      "service": {
+        "entry": "dist/service.js",
+        "runtime": "host",
+        "permissions": {
+          "exec": [
+            "opencode"
+          ]
+        }
+      }
+    }
+  }
+}
