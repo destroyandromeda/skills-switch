@@ -40,6 +40,32 @@ try {
   console.log('Global skills:',global.length,'project:',global.filter(s=>s.project).length)
   assert.equal(item(global),undefined)
   assert.ok(item(await query(temp))?.project)
+  const {guestStatusViewSchema}=await import(path.join(os.homedir(),'Documents/openchamber-src/packages/sdk/dist/schemas.js'))
+  async function status(event,sessionId='one') {
+    const url=new URL(`http://${host}:${port}/status`)
+    url.searchParams.set('directory',temp)
+    url.searchParams.set('sessionId',sessionId)
+    const res=await fetch(url,{method:event?'POST':'GET',headers:{authorization:'Bearer '+token},body:JSON.stringify(event)})
+    assert.equal(res.status,200)
+    if (!event) return guestStatusViewSchema.parse(await res.json())
+  }
+  const first=await status()
+  const skillRow=view=>view.rows.find(row=>row.actions?.some(a=>a.kind==='button'&&a.label===id))
+  for (const row of first.rows.filter(row=>row.id.startsWith('row-'))) {
+    assert.deepEqual(row.actions.map(a=>a.kind),['switch','button'])
+  }
+  const toggle=skillRow(first).actions[0]
+  assert.equal(toggle.checked,true)
+  if (first.rows[0].actions.length) {
+    await status({id:'next'})
+    assert.notEqual((await status()).rows[0].value,first.rows[0].value)
+    assert.equal((await status(undefined,'two')).rows[0].value,first.rows[0].value)
+    await status({id:'prev'})
+  }
+  await status({id:toggle.id,value:'off'})
+  assert.equal(skillRow(await status()).actions[0].checked,false)
+  await status({id:toggle.id,value:'on'})
+  console.log('Native status: SDK schema, paging, session isolation and switch OK')
   console.log('Initial runtime:',runtime())
   assert.equal(item(await query(temp,{id,project:true,enabled:false})).enabled,false)
   await delay(1100)

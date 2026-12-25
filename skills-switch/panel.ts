@@ -9,6 +9,12 @@ const search = document.querySelector('input')!
 const rows = document.querySelector('#rows')!
 const notice = document.querySelector('#notice')!
 const output = document.querySelector('output')!
+const nav = document.querySelector('nav')!
+const prev = document.querySelector<HTMLButtonElement>('#prev')!
+const nextPage = document.querySelector<HTMLButtonElement>('#next')!
+const pageSize = 10
+let page = 0
+let statusView = false
 let directory: string | null | undefined
 let generation = 0
 let busy = false
@@ -51,10 +57,16 @@ function syncEditor() {
 
 function render() {
   const query = search.value.trim().toLowerCase()
-  output.textContent = `${skills.filter(s => s.enabled).length}/${skills.length}`
+  const total = Math.max(1,Math.ceil(skills.length/pageSize))
+  page = Math.min(page,total-1)
+  output.textContent = `${statusView?'Включено ':''}${skills.filter(s => s.enabled).length}/${skills.length}`
+  nav.hidden = !statusView || total===1
+  document.querySelector('#page')!.textContent = `${page+1}/${total}`
+  prev.disabled = page===0
+  nextPage.disabled = page===total-1
   rows.replaceChildren()
   let shown = 0
-  for (const skill of skills) {
+  for (const skill of statusView ? skills.slice(page*pageSize,(page+1)*pageSize) : skills) {
     if (!skill.id.toLowerCase().includes(query)) continue
     shown++
     const row = document.createElement('div')
@@ -78,17 +90,10 @@ function render() {
       name.addEventListener('click', () => void openSkill(skill.id))
     }
     row.title = hint
-    row.append(toggle, name)
     const tag = document.createElement('small')
-    tag.textContent = [skill.project && 'Проект', skill.manual && 'Вручную', skill.locked && 'Правило'].filter(Boolean).join(' · ')
-    if (tag.textContent) row.append(tag)
-    row.addEventListener('click', event => {
-      const target = event.target as HTMLElement
-      if (target === toggle || target.closest('button')) return
-      if (toggle.disabled) return
-      toggle.checked = !toggle.checked
-      toggle.dispatchEvent(new Event('change'))
-    })
+    tag.textContent = skill.project ? 'Проект' : skill.manual ? 'Вручную' : 'Все'
+    tag.className = skill.project ? 'project' : skill.manual ? 'manual' : 'global'
+    row.append(toggle, tag, name)
     rows.append(row)
     if (editor?.id === skill.id) rows.append(editorEl)
   }
@@ -201,6 +206,7 @@ async function saveSkill() {
 function select(next:string|null) {
   if (directory === next) return
   directory = next
+  page = 0
   skills = []
   editor = null
   area.value = ''
@@ -220,6 +226,13 @@ area.onkeydown = event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void saveSkill() }
 }
 search.oninput = render
-host.onReady(ctx => { applyHostReady(ctx, document.documentElement); select(ctx.directory) })
+prev.onclick = () => { page--; render(); rows.scrollTop=0 }
+nextPage.onclick = () => { page++; render(); rows.scrollTop=0 }
+host.onReady(ctx => {
+  applyHostReady(ctx, document.documentElement)
+  statusView = ctx.surface==='status'
+  search.hidden = statusView
+  select(ctx.directory)
+})
 host.onDirectory(select)
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy && directory !== undefined) void load() })

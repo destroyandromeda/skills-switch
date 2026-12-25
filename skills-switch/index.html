@@ -10,13 +10,20 @@ header,#notice{flex:none}
 #rows{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
 header{display:flex;align-items:center;gap:10px;padding:0 4px;min-height:26px;font-size:12px}
 input[type=search]{font:inherit;color:inherit;min-width:0;flex:1;background:transparent;border:0;border-radius:4px;padding:3px 0}
-input[type=search]::placeholder{color:inherit;opacity:.85}
-.row{display:flex;align-items:center;gap:10px;padding:0 4px;min-height:26px;border-radius:6px;cursor:pointer}
+header{min-height:28px;font-size:13px}
+nav:not([hidden]){margin-left:auto;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+nav button{background:none;border:0;color:inherit;cursor:pointer;font:inherit;width:24px;height:24px;border-radius:6px}
+nav button:enabled:hover{background:var(--oc-hover);color:var(--oc-fg)}
+nav button:disabled{opacity:.4;cursor:default}
+.row{display:grid;grid-template-columns:28px auto minmax(0,1fr);align-items:center;gap:8px;padding:0 4px;min-height:28px;border-radius:6px}
 .row:hover{background:color-mix(in srgb,currentColor 7%,transparent)}
-.row .name{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0}
-.row button.name{cursor:pointer}
+.row .name{justify-self:end;max-width:100%;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:inherit;color:inherit;text-align:right;background:none;border:0;padding:0}
+.row button.name{cursor:pointer;color:var(--oc-fg)}
 .row button.name:hover{text-decoration:underline}
-.row small{font-size:11px;white-space:nowrap}
+.row small{font-size:11px;line-height:18px;padding:0 7px;white-space:nowrap;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.row small.project{color:var(--oc-primary-text)}
+.row small.manual{color:var(--oc-warning-text)}
+.row input[type=checkbox]:enabled{cursor:pointer}
 input[type=checkbox]{appearance:none;margin:0;flex:none;width:28px;height:15px;border-radius:10px;background:color-mix(in srgb,currentColor 30%,transparent);color:inherit;cursor:inherit}
 input[type=checkbox]:before{display:block;content:"";margin:1.5px;width:12px;height:12px;border-radius:50%;background:currentColor}
 input:checked{background:var(--oc-primary,#429ee5)}
@@ -38,7 +45,8 @@ input:disabled{opacity:.55;cursor:default}
 .editor .status{margin-left:auto;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .editor .status.error{color:var(--oc-error,var(--oc-error-text,#e5484d))}
 </style>
-<main><header><input type="search" placeholder="Поиск скиллов" aria-label="Поиск скиллов"><output>…</output></header>
+<main><header><input type="search" placeholder="Поиск скиллов" aria-label="Поиск скиллов"><output>…</output>
+<nav hidden><span id="page"></span><button id="prev" aria-label="Предыдущая страница">←</button><button id="next" aria-label="Следующая страница">→</button></nav></header>
 <div id="notice" role="status"></div><div id="rows"></div></main>
 <script src="./panel.js"></script>
 </html>

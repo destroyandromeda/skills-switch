@@ -43,7 +43,7 @@ async function openInApp(file,directory) {
     return res.ok&&data.opened===true
   }
   // desktopLocalClientToken is only present when the app issued a client token; otherwise sign in with the local UI password
-  if (found.token && await request({Authorization:'Bearer '+found.token})) return
+  if (await request(found.token ? {Authorization:'Bearer '+found.token} : {})) return
   if (!found.password) throw Error()
   const login=await fetch(base+'/auth/session',{
     method:'POST',
@@ -68,18 +68,74 @@ async function list(directory,retry=true) {
   }
   return items.map(({id,path})=>({id,path}))
 }
+const pages = new Map()
+const pageSize = 10
+const keyOf = skill => hash(JSON.stringify([skill.id,skill.project])).slice(0,24)
+
+async function statusView(url,event,send) {
+  const directory = url.searchParams.get('directory') || null
+  if (directory && !path.isAbsolute(directory)) return send(400,{})
+  const key = JSON.stringify([directory,url.searchParams.get('sessionId')])
+  const remote = await list(directory).catch(()=>null)
+  const skills = catalog(home,directory,remote??[])
+  const count = Math.max(1,Math.ceil(skills.length/pageSize))
+  let page = Math.min(pages.get(key)??0,count-1)
+  if (event) {
+    if (event.id==='prev' || event.id==='next') {
+      page = Math.max(0,Math.min(count-1,page+(event.id==='next'?1:-1)))
+      if (pages.size>=200) pages.delete(pages.keys().next().value)
+      pages.set(key,page)
+      return send(200,{})
+    }
+    const skill = skills.find(s=>event.id==='switch-'+keyOf(s) || event.id==='open-'+keyOf(s))
+    if (!skill) return send(409,{message:'Обновите список скиллов'})
+    if (event.id.startsWith('open-')) {
+      const file = skillFile(home,directory,remote??[],skill.id)
+      if (!file) return send(404,{message:'Файл недоступен'})
+      try { await openInApp(file,directory) }
+      catch { return send(502,{message:'OpenChamber не смог открыть SKILL.md в Files'}) }
+    } else {
+      if (skill.locked || !['on','off'].includes(event.value)) return send(400,{})
+      const enabled = event.value==='on'
+      if (enabled!==skill.enabled) catalog(home,directory,remote??[],{id:skill.id,project:skill.project,enabled})
+    }
+    return send(200,{})
+  }
+  const summary = `${skills.filter(s=>s.enabled).length}/${skills.length}`
+  const rows = skills.slice(page*pageSize,(page+1)*pageSize).map(skill=>{
+    const id = keyOf(skill)
+    const label = skill.id.slice(0,60)
+    const actions = [
+      {kind:'switch',id:'switch-'+id,label,checked:skill.enabled,disabled:skill.locked},
+      {kind:'button',id:'open-'+id,label,disabled:!skill.editable}
+    ]
+    const tooltip = [skill.id,skill.project?'Проект':'Все проекты',skill.manual&&'Вручную',
+      skill.locked&&'Правило доступа',skill.editable&&'Открыть SKILL.md в Files'].filter(Boolean).join(' · ').slice(0,200)
+    const scope = skill.project ? 'Проект' : skill.manual ? 'Вручную' : 'Все'
+    return {kind:'line',id:'row-'+id,label:scope,tooltip,actions}
+  })
+  rows.unshift({kind:'line',id:'pages',label:`Включено ${summary}`,value:`${page+1}/${count}`,actions:count===1?[]:[
+    {kind:'button',id:'prev',label:'←',disabled:page===0},
+    {kind:'button',id:'next',label:'→',disabled:page===count-1}
+  ]})
+  if (!remote) rows.push({kind:'note',id:'offline',text:'Показаны только локальные скиллы',tone:'warning'})
+  return send(200,{summary,rows})
+}
 http.createServer(async(req,res)=>{
   const send = (code,data)=>res.writeHead(code,{'Content-Type':'application/json'}).end(JSON.stringify(data))
   if (req.headers.authorization!=='Bearer '+token) return send(401,{})
   if (req.url==='/health') return send(200,{})
-  if (req.method!=='POST'||req.url!=='/skills') return send(404,{})
   try {
+    const url = new URL(req.url,'http://localhost')
+    if (url.pathname==='/status' && req.method==='GET') return await statusView(url,null,send)
+    if (req.method!=='POST'||!['/skills','/status'].includes(url.pathname)) return send(404,{})
     let body=''
     req.setEncoding('utf8')
     for await (const chunk of req) {
       body+=chunk
       if (body.length>LIMIT) throw Error()
     }
+    if (url.pathname==='/status') return await statusView(url,JSON.parse(body),send)
     const {directory,change,open,save,control}=JSON.parse(body)
     if (directory!==null && (typeof directory!=='string'||!path.isAbsolute(directory))) throw Error()
     const remote=await list(directory).catch(()=>null)
